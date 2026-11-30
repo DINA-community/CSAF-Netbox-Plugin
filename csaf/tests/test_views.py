@@ -1,10 +1,11 @@
 from core.models import ObjectType
-from dcim.models import DeviceType, Manufacturer, ModuleType
+from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, ModuleType, Site
 from django.urls import reverse
 from extras.choices import CustomFieldTypeChoices
 from extras.models import CustomField
 from utilities.testing import TestCase
 
+from d3c.models import Software
 from csaf import models
 from csaf.tables import encode_acceptance_status
 from csaf.views import has_custom_field
@@ -81,3 +82,64 @@ class CsafMatchListViewTestCase(TestCase):
             ).acceptance_status,
             models.CsafMatch.AcceptanceStatus.REOPENED
         )
+
+    def test_acceptance_status_without_new(self):
+        """Get the csaf match confirmed view and check for new accecptance status"""
+        self.add_permissions(
+            'csaf.view_csafmatch',
+            'csaf.change_csafmatch',
+            'csaf.edit_csafmatch')
+        self.csaf_match.acceptance_status = models.CsafMatch.AcceptanceStatus.CONFIRMED
+        self.csaf_match.save()
+        response = self.client.get(reverse('plugins:csaf:csafmatch_confirmed'))
+        self.assertContains(response, 'Confirmed')
+        self.assertContains(response, 'Reopened')
+        self.assertNotContains(response, 'New')
+
+    def test_device_csaf_match_without_new_acceptance_status(self):
+        """Get the device csaf match and check for the status"""
+        self.add_permissions(
+            'csaf.view_csafmatch',
+            'csaf.change_csafmatch',
+            'csaf.edit_csafmatch',
+            'dcim.view_device',
+            'dcim.change_device'
+        )
+        manufacturer = Manufacturer.objects.create(name='Manufacturer', slug='manufacturer')
+        device = Device.objects.create(
+            name='Device',
+            device_type=DeviceType.objects.create(manufacturer=manufacturer, model='Device Type', slug='device-type'),
+            role=DeviceRole.objects.create(name='Role', slug='role'),
+            site=Site.objects.create(name='Site', slug='site'),
+        )
+        self.csaf_match.acceptance_status = models.CsafMatch.AcceptanceStatus.CONFIRMED
+        self.csaf_match.device = device
+        self.csaf_match.save()
+        response = self.client.get(
+            reverse('dcim:device_csafmatchlistfordeviceview', kwargs={'pk': device.pk})
+        )
+        self.assertContains(response, 'Confirmed')
+        self.assertContains(response, 'Reopened')
+        self.assertNotContains(response, 'New')
+
+
+    def test_software_csaf_match_without_new(self):
+        """Get the software csaf match and check for the acceptance status"""
+        self.add_permissions(
+            'csaf.view_csafmatch',
+            'csaf.change_csafmatch',
+            'csaf.edit_csafmatch',
+            'd3c.view_software',
+            'd3c.change_software'
+        )
+        manufacturer = Manufacturer.objects.create(name='Manufacturer', slug='manufacturer')
+        software = Software.objects.create(name='Software', manufacturer= manufacturer)
+        self.csaf_match.acceptance_status = models.CsafMatch.AcceptanceStatus.CONFIRMED
+        self.csaf_match.software = software
+        self.csaf_match.save()
+        response = self.client.get(
+            reverse('plugins:d3c:software_matchlistforsoftware', kwargs={'pk': software.pk})
+        )
+        self.assertContains(response, 'Confirmed')
+        self.assertContains(response, 'Reopened')
+        self.assertNotContains(response, 'New')
