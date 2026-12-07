@@ -159,6 +159,8 @@ class CsafMatchListForDeviceTable(NetBoxTable):
     """
         Table for the CsafMatches for a single device
     """
+    exclude_new_acceptance_status = False
+
     asset = tables.Column(
         empty_values=(),
         verbose_name='Asset',
@@ -240,6 +242,8 @@ class CsafMatchListForModuleTable(NetBoxTable):
     """
         Table for the CsafMatches for a single Module
     """
+    exclude_new_acceptance_status = False
+
     asset = tables.Column(
         empty_values=(),
         verbose_name='Asset',
@@ -321,6 +325,8 @@ class CsafMatchListForCsafDocumentTable(NetBoxTable):
     """
         Table for the CsafMatches for a single CsafDocument
     """
+    exclude_new_acceptance_status = False
+
     asset = tables.Column(
         empty_values=(),
         verbose_name='Asset',
@@ -395,6 +401,8 @@ class CsafMatchListForSoftwareTable(NetBoxTable):
     """
         Table for the CsafMatches for a single Software
     """
+    exclude_new_acceptance_status = False
+
     asset = tables.Column(
         empty_values=(),
         verbose_name='Asset',
