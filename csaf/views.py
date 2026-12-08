@@ -1704,6 +1704,10 @@ class CsafMatchListView(generic.ObjectListView, GetReturnURLMixin):
             else:
                 pks = request.POST.getlist('pk', [])
 
+            if self.view_mode == 'confirmed' and targetAccStatus == models.CsafMatch.AcceptanceStatus.NEW:
+                messages.error(request, "CSAF-Match AcceptanceStatus New not allowed")
+                return self.get(request, args, kwargs)
+
             if targetAccStatus not in models.CsafMatch.AcceptanceStatus:
                 messages.error(request, f"Unknown CSAF-Match AcceptanceStatus: {targetAccStatus}.")
                 return self.get(request, args, kwargs)
@@ -1915,6 +1919,10 @@ class CsafMatchListFor(generic.ObjectChildrenView, GetReturnURLMixin):
                 pks = [pk]
             else:
                 pks = request.POST.getlist('pk', [])
+
+            if self.exclude_new_acceptance_status and targetAccStatus == models.CsafMatch.AcceptanceStatus.NEW:
+                messages.error(request, "CSAF-Match AcceptanceStatus New not allowed")
+                return redirect(self.get_return_url(request))
 
             if targetAccStatus not in models.CsafMatch.AcceptanceStatus:
                 messages.error(request, f"Unknown CSAF-Match AcceptanceStatus: {targetAccStatus}.")

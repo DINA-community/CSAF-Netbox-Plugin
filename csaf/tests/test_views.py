@@ -1,6 +1,7 @@
 from core.models import ObjectType
 from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, ModuleType, Site
 from django.urls import reverse
+from django.contrib.messages import ERROR, get_messages
 from extras.choices import CustomFieldTypeChoices
 from extras.models import CustomField
 from utilities.testing import TestCase
@@ -143,3 +144,77 @@ class CsafMatchListViewTestCase(TestCase):
         self.assertContains(response, 'Confirmed')
         self.assertContains(response, 'Reopened')
         self.assertNotContains(response, 'New')
+
+    def test_csaf_match_try_to_set_forbidden_new(self):
+        """Try to set forbidden new acceptance status in the
+        confirmed csaf match list view."""
+        self.add_permissions(
+            'csaf.view_csafmatch',
+            'csaf.change_csafmatch',
+            'csaf.edit_csafmatch',
+            'd3c.view_software',
+            'd3c.change_software'
+        )
+        manufacturer = Manufacturer.objects.create(name='Manufacturer', slug='manufacturer')
+        software = Software.objects.create(name='Software', manufacturer=manufacturer)
+        self.csaf_match.acceptance_status = models.CsafMatch.AcceptanceStatus.CONFIRMED
+        self.csaf_match.software = software
+        self.csaf_match.save()
+        payload = {
+            "statusString": "1101",
+            "return_url": "/plugins/csaf/csafmatch/?statusString=1101",
+            "targetAccStatus": encode_acceptance_status("N", self.csaf_match.pk)
+        }
+        response = self.client.post(
+            reverse('plugins:csaf:csafmatch_confirmed'),
+            payload
+        )
+        self.assertHttpStatus(response, 200)
+        errors = [
+            str(m)
+            for m in get_messages(response.wsgi_request)
+            if m.level == ERROR
+        ]
+        self.assertEqual(
+            errors[0],
+            "CSAF-Match AcceptanceStatus New not allowed"
+        )
+
+    def test_software_csaf_match_try_to_set_new(self):
+        """Try to set forbidden new acceptance status in the software csaf
+        match view."""
+        self.add_permissions(
+            'csaf.view_csafmatch',
+            'csaf.change_csafmatch',
+            'csaf.edit_csafmatch',
+            'd3c.view_software',
+            'd3c.change_software'
+        )
+        manufacturer = Manufacturer.objects.create(
+            name='Manufacturer', slug='manufacturer'
+        )
+        software = Software.objects.create(
+            name='Software', manufacturer=manufacturer
+        )
+        self.csaf_match.acceptance_status = models.CsafMatch.AcceptanceStatus.CONFIRMED
+        self.csaf_match.software = software
+        self.csaf_match.save()
+        payload = {
+            "statusString": "1101",
+            "return_url": "/plugins/csaf/csafmatch/?statusString=1101",
+            "targetAccStatus": encode_acceptance_status("N", self.csaf_match.pk)
+        }
+        response = self.client.post(
+            reverse('plugins:d3c:software_matchlistforsoftware', kwargs={'pk': software.pk}),
+            payload
+        )
+        self.assertHttpStatus(response, 302)
+        errors = [
+            str(m)
+            for m in get_messages(response.wsgi_request)
+            if m.level == ERROR
+        ]
+        self.assertEqual(
+            errors[0],
+            "CSAF-Match AcceptanceStatus New not allowed"
+        )
